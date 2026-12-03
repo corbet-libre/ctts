@@ -1,0 +1,11 @@
+[package]
+name = "ctts"
+description = "Text to speech: the interface, text normalisation for English and German, sentence streaming and WAV output"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]

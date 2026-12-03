@@ -1,2 +1,4 @@
-/target
 /models
+/out
+/target
+*.swp
