@@ -39,8 +39,8 @@ mod audio;
 mod error;
 mod language;
 pub mod normalize;
-pub mod split;
 mod speaker;
+pub mod split;
 
 pub use audio::Audio;
 pub use error::{Error, Result};

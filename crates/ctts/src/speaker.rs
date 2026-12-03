@@ -200,7 +200,11 @@ impl SentenceStream<'_> {
             let whole = pieces.len() == 1;
             for piece in pieces {
                 let piece = split::ensure_terminal(&piece);
-                let written = if whole { sentence.clone() } else { piece.clone() };
+                let written = if whole {
+                    sentence.clone()
+                } else {
+                    piece.clone()
+                };
                 self.ready.push_back((written, piece));
             }
         }
@@ -281,7 +285,11 @@ mod tests {
         let mut it = sp.stream("One. Two. Three.", &SpeakOptions::default());
         let first = it.next().unwrap().unwrap();
         assert_eq!(first.index, 0);
-        assert_eq!(r.calls.lock().unwrap().len(), 1, "later sentences not yet synthesised");
+        assert_eq!(
+            r.calls.lock().unwrap().len(),
+            1,
+            "later sentences not yet synthesised"
+        );
         assert_eq!(it.count(), 2);
         assert_eq!(r.calls.lock().unwrap().len(), 3);
     }
@@ -297,14 +305,22 @@ mod tests {
     #[test]
     fn empty_text_is_an_error() {
         let sp = Speaker::new(rec(400, None));
-        assert!(matches!(sp.speak("  ", &SpeakOptions::default()), Err(Error::EmptyText)));
-        assert!(matches!(sp.speak("...", &SpeakOptions::default()), Err(Error::EmptyText)));
+        assert!(matches!(
+            sp.speak("  ", &SpeakOptions::default()),
+            Err(Error::EmptyText)
+        ));
+        assert!(matches!(
+            sp.speak("...", &SpeakOptions::default()),
+            Err(Error::EmptyText)
+        ));
     }
 
     #[test]
     fn an_error_ends_the_stream() {
         let sp = Speaker::new(rec(400, Some("bad")));
-        let v: Vec<_> = sp.stream("Good. This is bad. Fine.", &SpeakOptions::default()).collect();
+        let v: Vec<_> = sp
+            .stream("Good. This is bad. Fine.", &SpeakOptions::default())
+            .collect();
         assert_eq!(v.len(), 2);
         assert!(v[0].is_ok() && v[1].is_err());
     }

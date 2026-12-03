@@ -64,8 +64,10 @@ impl Audio {
     pub fn append(&mut self, other: &Audio, gap: f32) {
         debug_assert_eq!(self.sample_rate, other.sample_rate);
         if !self.samples.is_empty() {
-            self.samples
-                .resize(self.samples.len() + (gap.max(0.0) * self.sample_rate as f32) as usize, 0.0);
+            self.samples.resize(
+                self.samples.len() + (gap.max(0.0) * self.sample_rate as f32) as usize,
+                0.0,
+            );
         }
         self.samples.extend_from_slice(&other.samples);
     }
@@ -124,7 +126,10 @@ mod tests {
         assert_eq!(u32::from_le_bytes(w[24..28].try_into().unwrap()), 22_050);
         assert_eq!(u32::from_le_bytes(w[40..44].try_into().unwrap()), 8);
         assert_eq!(w.len(), 44 + 8);
-        assert_eq!(u32::from_le_bytes(w[4..8].try_into().unwrap()) as usize, w.len() - 8);
+        assert_eq!(
+            u32::from_le_bytes(w[4..8].try_into().unwrap()) as usize,
+            w.len() - 8
+        );
         // 1.5 is clipped, not wrapped.
         assert_eq!(i16::from_le_bytes(w[50..52].try_into().unwrap()), 32767);
     }
