@@ -72,6 +72,45 @@ impl Audio {
         self.samples.extend_from_slice(&other.samples);
     }
 
+    /// The audio at another sample rate (windowed-sinc interpolation with a
+    /// low-pass at the lower of the two Nyquist frequencies).
+    pub fn resampled(&self, rate: u32) -> Audio {
+        if rate == self.sample_rate || self.samples.is_empty() || rate == 0 {
+            return Audio::new(
+                self.samples.clone(),
+                if rate == 0 { self.sample_rate } else { rate },
+            );
+        }
+        let ratio = rate as f64 / self.sample_rate as f64;
+        let cutoff = ratio.min(1.0) * 0.97;
+        let half = 24.0; // zero crossings on each side, in units of the lower rate
+        let reach = (half / cutoff).ceil() as i64;
+        let n_out = (self.samples.len() as f64 * ratio).round() as usize;
+        let mut out = Vec::with_capacity(n_out);
+        for k in 0..n_out {
+            let centre = k as f64 / ratio;
+            let base = centre.floor() as i64;
+            let mut acc = 0.0f64;
+            for i in (base - reach + 1)..=(base + reach) {
+                let Some(&x) = usize::try_from(i).ok().and_then(|i| self.samples.get(i)) else {
+                    continue;
+                };
+                let d = (i as f64 - centre) * cutoff;
+                let sinc = if d.abs() < 1e-9 {
+                    1.0
+                } else {
+                    (std::f64::consts::PI * d).sin() / (std::f64::consts::PI * d)
+                };
+                let w = 0.5 + 0.5 * (std::f64::consts::PI * d / half).cos();
+                if d.abs() < half {
+                    acc += x as f64 * sinc * w;
+                }
+            }
+            out.push((acc * cutoff) as f32);
+        }
+        Audio::new(out, rate)
+    }
+
     /// 16-bit samples, clipped to range.
     pub fn to_i16(&self) -> Vec<i16> {
         self.samples
@@ -143,6 +182,23 @@ mod tests {
         let mut q = Audio::new(vec![0.1, -0.2], 8000);
         q.limit_peak(0.99);
         assert_eq!(q.samples, vec![0.1, -0.2]);
+    }
+
+    #[test]
+    fn resampling_keeps_pitch_and_length() {
+        let sr = 24_000.0f32;
+        let tone: Vec<f32> = (0..24_000)
+            .map(|i| (2.0 * std::f32::consts::PI * 440.0 * i as f32 / sr).sin() * 0.5)
+            .collect();
+        let a = Audio::new(tone, 24_000).resampled(16_000);
+        assert_eq!(a.sample_rate, 16_000);
+        assert_eq!(a.samples.len(), 16_000);
+        // Rising zero crossings in 14000 samples at 16 kHz: 385 cycles of 440 Hz.
+        let mid = &a.samples[1000..15_000];
+        let z = mid.windows(2).filter(|w| w[0] < 0.0 && w[1] >= 0.0).count();
+        assert!((z as i32 - 385).abs() <= 2, "{z}");
+        let rms = (mid.iter().map(|s| s * s).sum::<f32>() / mid.len() as f32).sqrt();
+        assert!((rms - 0.3535).abs() < 0.01, "{rms}");
     }
 
     #[test]

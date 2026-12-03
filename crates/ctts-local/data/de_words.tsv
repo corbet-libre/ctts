@@ -1,0 +1,210 @@
+# Hand-written German readings, from apptor-tiny-tts (Apache-2.0): kind<TAB>word<TAB>phones
+exact	Sauce	z oːˈ s ə
+exact	Saucen	z oːˈ s ə n
+exact	sauce	z oːˈ s ə
+exact	saucen	z oːˈ s ə n
+exact	Datum	d ɑːˈ t ʊ m
+exact	Datums	d ɑːˈ t ʊ m s
+exact	Mathematik	m a t eː m a t iːˈ k
+exact	Mathematiker	m a t eː m ɑːˈ t ɪ k ɜ
+exact	Mathematikerin	m a t eː m ɑːˈ t ɪ k ə r ɪ n
+exact	mathematisch	m a t eː m ɑːˈ t ɪ ʃ
+exact	mathematische	m a t eː m ɑːˈ t ɪ ʃ ə
+exact	mathematischen	m a t eː m ɑːˈ t ɪ ʃ ə n
+exact	Theorem	t eː oː r eːˈ m
+exact	Theoreme	t eː oː r eːˈ m ə
+exact	Logarithmus	l oː ɡ a r ɪˈ t m ʊ s
+exact	Imaginärteil	ɪ m a ɡ i n ɛːˈ ɾ t aɪˌ l
+exact	imaginär	ɪ m a ɡ i n ɛːˈ ɾ
+exact	Recherche	r eː ʃ ɛˈ ɾ ʃ ə
+exact	Recherchen	r eː ʃ ɛˈ ɾ ʃ ə n
+exact	recherchieren	r eː ʃ ɛ ɾ ʃ iːˈ r ə n
+exact	recherchiert	r eː ʃ ɛ ɾ ʃ iːˈ ɾ t
+exact	recherchiere	r eː ʃ ɛ ɾ ʃ iːˈ r ə
+exact	Helene	h eː l eːˈ n ə
+exact	Diana	d i aˈ n ɑː
+exact	Dianna	d i aˈ n ɑː
+exact	Daniela	d a n i eːˈ l ɑː
+exact	Melanie	m eːˈ l a n iː
+exact	Valentina	v a l ɛ n t iːˈ n ɑː
+exact	Theresa	t eː r eːˈ z ɑː
+exact	Elisabeth	eː l iːˈ z a b ɛ t
+exact	Alexander	a l ɛ k s aˈ n d ɜ
+exact	Andreas	a n d r eːˈ a s
+exact	Matthias	m a t iːˈ a s
+exact	Tobias	t oː b iːˈ a s
+exact	Florian	f l oːˈ r i a n
+exact	Sebastian	z eː b aˈ s t i a n
+exact	Stefanie	ʃ t eːˈ f a n iː
+exact	Christina	k r ɪ s t iːˈ n ɑː
+exact	Magdalena	m a k d a l eːˈ n ɑː
+exact	Veronika	v eː r oːˈ n i k ɑː
+exact	Monika	m oːˈ n i k ɑː
+exact	Angelika	a ŋ ɡ eːˈ l i k ɑː
+exact	Leonie	l eː oːˈ n iː
+exact	Emilia	eː m iːˈ l i ɑː
+exact	David	d ɑːˈ v ɪ t
+exact	Raphael	r ɑːˈ f a eː l
+exact	Michael	m ɪˈ ç a eː l
+exact	Manuel	m ɑːˈ n uː ɛ l
+exact	Maximilian	m a k s i m iːˈ l i ɑː n
+exact	Julia	j uːˈ l i ɑː
+exact	Sarah	z ɑːˈ r ɑː
+exact	Barbara	b aˈ ɾ b a r ɑː
+exact	Gabriele	ɡ a b r i eːˈ l ə
+exact	Ursula	ʊˈ ɾ z uː l ɑː
+exact	Irene	iː r eːˈ n ə
+exact	Miriam	m iːˈ r i a m
+exact	Marlene	m a ɾ l eːˈ n ə
+exact	Helena	h eːˈ l eː n ɑː
+exact	Elena	eːˈ l eː n ɑː
+exact	Selina	z eː l iːˈ n ɑː
+exact	Martina	m a ɾ t iːˈ n ɑː
+exact	Claudia	k l aʊˈ d i ɑː
+exact	Ingrid	ɪˈ ŋ ɡ r ɪ t
+exact	Leopold	l eːˈ oː p ɔ l t
+exact	Ferdinand	f ɛˈ ɾ d i n a n t
+exact	Dominik	d oːˈ m i n ɪ k
+exact	Fabian	f ɑːˈ b i a n
+exact	Kilian	k iːˈ l i a n
+exact	Elias	eː l iːˈ a s
+exact	Noah	n oːˈ a
+exact	Anton	aˈ n t oː n
+exact	Dorothea	d oː r oː t eːˈ ɑː
+exact	Cornelia	k ɔ ɾ n eːˈ l i ɑː
+exact	Philomena	f i l oː m eːˈ n ɑː
+exact	Aurelia	aʊ r eːˈ l i ɑː
+exact	Antonia	a n t oːˈ n i ɑː
+exact	Paulina	p aʊ l iːˈ n ɑː
+exact	Juliana	j uː l i ɑːˈ n ɑː
+exact	Liliana	l i l i ɑːˈ n ɑː
+exact	Adriana	a d r i ɑːˈ n ɑː
+exact	Tatjana	t a t j ɑːˈ n ɑː
+exact	Svetlana	s v ɛ t l ɑːˈ n ɑː
+exact	Milena	m i l eːˈ n ɑː
+exact	Daria	d ɑːˈ r i ɑː
+exact	Mariana	m a r i ɑːˈ n ɑː
+exact	Ariana	a r i ɑːˈ n ɑː
+english	Hugging	h aˈ ɡ ɪ ŋ
+english	Face	f eːˈ s
+english	HuggingFace	h aˈ ɡ ɪ ŋ f eːˌ s
+english	GitHub	ɡ ɪˈ t h a p
+english	GitLab	ɡ ɪˈ t l ɛ p
+english	Software	s ɔˈ f t v ɛː ɐ
+english	Hardware	h ɑːˈ ɾ t v ɛː ɐ
+english	Laptop	l ɛˈ p t ɔ p
+english	Browser	b r aʊˈ z ɐ
+english	Update	aˈ p d eː t
+english	Updates	aˈ p d eː t s
+english	Download	d aʊˈ n l oː t
+english	Downloads	d aʊˈ n l oː t s
+english	Upload	aˈ p l oː t
+english	Online	ɔˈ n l aɪ n
+english	Offline	ɔˈ f l aɪ n
+english	Meeting	m iːˈ t ɪ ŋ
+english	Meetings	m iːˈ t ɪ ŋ s
+english	Feedback	f iːˈ t b ɛ k
+english	Chat	tʃ ɛˈ t
+english	Chats	tʃ ɛˈ t s
+english	chatten	tʃ ɛˈ t ə n
+english	Chatbot	tʃ ɛˈ t b ɔ t
+english	Chatbots	tʃ ɛˈ t b ɔ t s
+english	Cloud	k l aʊˈ t
+english	Website	v ɛˈ p s aɪ t
+english	Websites	v ɛˈ p s aɪ t s
+english	Smartphone	s m ɑːˈ ɾ t f oː n
+english	Smartphones	s m ɑːˈ ɾ t f oː n s
+english	Podcast	p ɔˈ t k ɑː s t
+english	Streaming	s t r iːˈ m ɪ ŋ
+english	Stream	s t r iːˈ m
+english	Deadline	d ɛˈ t l aɪ n
+english	Cool	k uːˈ l
+english	Okay	oː k eːˈ
+english	Design	d iː z aɪˈ n
+english	Interface	ɪˈ n t ɐ f eː s
+english	Feature	f iːˈ tʃ ɐ
+english	Features	f iːˈ tʃ ɐ s
+english	Release	r iː l iːˈ s
+english	Coding	k oːˈ d ɪ ŋ
+english	Developer	d iː v ɛˈ l ɔ p ɐ
+english	Framework	f r eːˈ m v œ ɾ k
+english	Workflow	v œˈ ɾ k f l oː
+english	Startup	s t ɑːˈ ɾ t a p
+english	Startups	s t ɑːˈ ɾ t a p s
+english	Business	b ɪˈ z n ɪ s
+english	Support	s a p ɔˈ ɾ t
+english	Account	ɛ k aʊˈ n t
+english	Login	l ɔˈ ɡ ɪ n
+english	Password	p ɑːˈ s v œ ɾ t
+english	Weekend	v iːˈ k ɛ n t
+english	Event	iː v ɛˈ n t
+english	Live	l aɪˈ f
+english	Player	p l eːˈ ɐ
+english	Game	ɡ eːˈ m
+english	Games	ɡ eːˈ m s
+english	Gaming	ɡ eːˈ m ɪ ŋ
+english	Style	s t aɪˈ l
+english	Hashtag	h ɛˈ ʃ t ɛ k
+english	Tweet	t v iːˈ t
+english	Likes	l aɪˈ k s
+english	Follower	f ɔˈ l oː ɐ
+english	Influencer	ɪˈ n f l uː ɛ n s ɐ
+english	Content	k ɔˈ n t ɛ n t
+english	Creator	k r iː eːˈ t ɐ
+english	Speech	s p iːˈ tʃ
+english	Text-to-Speech	t ɛˈ k s t t uː s p iːˌ tʃ
+english	Speaker	s p iːˈ k ɐ
+english	Headset	h ɛˈ t s ɛ t
+english	Smartwatch	s m ɑːˈ ɾ t v ɔ tʃ
+english	Display	d ɪ s p l eːˈ
+english	Touch	t aˈ tʃ
+english	Screen	s k r iːˈ n
+english	Screenshot	s k r iːˈ n ʃ ɔ t
+english	Backup	b ɛˈ k a p
+english	Cache	k ɛˈ ʃ
+english	Plugin	p l aˈ ɡ ɪ n
+english	Upgrade	aˈ p ɡ r eː t
+english	Training	t r eːˈ n ɪ ŋ
+english	Know-how	n oːˈ h aʊ
+english	Fairness	f ɛːˈ ɐ n ɛ s
+english	Happy	h ɛˈ p i
+english	Food	f uːˈ t
+english	Burger	b œˈ ɾ ɡ ɐ
+english	Sandwich	s ɛˈ n t v ɪ tʃ
+english	Wellness	v ɛˈ l n ɛ s
+english	Jogging	dʒ ɔˈ ɡ ɪ ŋ
+english	Baby	b eːˈ b i
+english	Babys	b eːˈ b i s
+english	Sorry	s ɔˈ r i
+english	Thanks	t ɛˈ ŋ k s
+english	Please	p l iːˈ s
+english	Hello	h ɛ l oːˈ
+english	Bye	b aɪˈ
+english	Party	p ɑːˈ ɾ t i
+english	OpenAI	oːˈ p ə n eː aɪˌ
+english	Google	ɡ uːˈ ɡ ə l
+english	Apple	ɛˈ p ə l
+english	Microsoft	m aɪˈ k r oː s ɔ f t
+english	Amazon	ɛˈ m ə z ɔ n
+english	YouTube	j uːˈ t j uː p
+english	Facebook	f eːˈ s b ʊ k
+english	WhatsApp	v ɔˈ t s ɛ p
+english	Twitter	t v ɪˈ t ɐ
+english	LinkedIn	l ɪˈ ŋ k t ɪ n
+english	Spotify	s p ɔˈ t ɪ f aɪ
+english	iPhone	aɪˈ f oː n
+english	Android	ɛˈ n d r ɔ ɪ t
+english	Windows	v ɪˈ n d oː s
+english	ChatGPT	tʃ ɛˈ t dʒ iː p iː t iːˌ
+english	Claude	k l oːˈ t
+english	Anthropic	ɛ n t r ɔˈ p ɪ k
+english	Python	p aɪˈ t ɔ n
+english	JavaScript	dʒ ɑːˈ v a s k r ɪ p t
+english	Netflix	n ɛˈ t f l ɪ k s
+english	Instagram	ɪˈ n s t a ɡ r ɛ m
+suffix	saucen	z oːˌ s ə n
+suffix	sauce	z oːˌ s ə
+suffix	datums	d ɑːˌ t ʊ m s
+suffix	datum	d ɑːˌ t ʊ m
+suffix	thesen	t eːˈ z ə n
+suffix	these	t eːˈ z ə
