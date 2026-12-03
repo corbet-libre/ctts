@@ -33,7 +33,8 @@ pub mod frontend;
 mod runner;
 
 pub use chws::{
-    Accelerator, Attempt, DeviceRequest, Kind, Outcome, Platform, Presence, Selection, Session,
+    Accelerator, Attempt, AutoPolicy, DeviceRequest, Kind, Outcome, Platform, Presence,
+    SelectOptions, Selection, Session,
 };
 pub use runner::{Rendered, Utterance};
 
@@ -123,30 +124,12 @@ pub struct LocalTts {
     _unused: Mutex<()>,
 }
 
-/// `auto` is the CPU for these models (measured: the GPU is 2 to 4 times
-/// slower at batch size 1, docs/accelerators.md). chws's own `auto` puts the
-/// accelerators first, so the CPU is asked for by name and, should it fail,
-/// `auto` takes over; the record keeps the request the caller made.
-fn choose_device(
-    request: DeviceRequest,
-    backend: &dyn Backend,
-    model: &Path,
-    open: &OpenOptions,
-    verify: &dyn Fn(&dyn Session) -> std::result::Result<String, String>,
-) -> std::result::Result<(Box<dyn Session>, Selection), Selection> {
-    let platform = Platform::current();
-    if request == DeviceRequest::Auto {
-        let cpu = DeviceRequest::Only(Accelerator::Cpu);
-        return match chws::select(cpu, platform, backend, model, open, verify) {
-            Ok((s, mut sel)) => {
-                sel.request = DeviceRequest::Auto;
-                Ok((s, sel))
-            }
-            Err(_) => chws::select(request, platform, backend, model, open, verify),
-        };
-    }
-    chws::select(request, platform, backend, model, open, verify)
-}
+/// `auto` is the CPU first for these models (measured: the GPU is 2 to 4
+/// times slower at batch size 1, docs/accelerators.md); the accelerators
+/// follow, so a CPU that fails still falls back.
+const SELECT: SelectOptions = SelectOptions {
+    auto: AutoPolicy::CpuFirst,
+};
 
 fn read(dir: &Path, rel: &str) -> Result<String> {
     std::fs::read_to_string(dir.join(rel)).map_err(|e| model_err(format!("{rel}: {e}")))
@@ -208,16 +191,15 @@ impl LocalTts {
                     dir.display()
                 ))
             })?;
-            let (front, voices, vocab) = match language {
+            let (front, voices) = match language {
                 Language::En => {
                     let (vocab, voices) = english_vocab(&read(&pack_dir, "config.json")?)?;
                     let npz = std::fs::read(pack_dir.join("g2p.npz"))?;
                     let g2p = G2p::load(&read(&pack_dir, "g2p.json")?, &npz).map_err(model_err)?;
                     let lex = read(&pack_dir, "lexicon.tsv")?;
                     (
-                        Front::En(Box::new(English::load(&lex, Some(g2p), vocab.clone()))),
+                        Front::En(Box::new(English::load(&lex, Some(g2p), vocab))),
                         voices,
-                        vocab,
                     )
                 }
                 Language::De => {
@@ -257,10 +239,10 @@ impl LocalTts {
                         &read(&pack_dir, "g2p.json")?,
                         include_str!("../data/de_words.tsv"),
                         model,
-                        vocab.clone(),
+                        vocab,
                     )
                     .map_err(model_err)?;
-                    (Front::De(Box::new(g)), voices, vocab)
+                    (Front::De(Box::new(g)), voices)
                 }
             };
             let model = pack_dir.join("model.onnx");
@@ -273,11 +255,18 @@ impl LocalTts {
                     return Ok("canary skipped".into());
                 }
                 let ph = front.phonemize(canary::text(language))?;
-                canary::check(language, r, &ph, &vocab)
+                canary::check(language, r, &ph)
             };
-            let (runner, selection) =
-                choose_device(options.device, &backend, &model, &open_options, &verify)
-                    .map_err(|s| Error::Backend(s.why()))?;
+            let (runner, selection) = chws::select_with(
+                options.device,
+                Platform::current(),
+                &backend,
+                &model,
+                &open_options,
+                &SELECT,
+                &verify,
+            )
+            .map_err(|s| Error::Backend(s.why()))?;
             packs.push(Pack {
                 language,
                 front,
@@ -457,11 +446,13 @@ mod tests {
         request: DeviceRequest,
         b: &FakeBackend,
     ) -> std::result::Result<(Box<dyn Session>, Selection), Selection> {
-        choose_device(
+        chws::select_with(
             request,
+            Platform::current(),
             b,
             Path::new("model.onnx"),
             &OpenOptions::default(),
+            &SELECT,
             &verify,
         )
     }

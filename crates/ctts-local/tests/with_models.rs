@@ -125,11 +125,17 @@ fn unknown_voice_and_unloaded_language_are_errors() {
 }
 
 #[test]
-fn the_selection_records_why() {
-    let Some(tts) = open() else { return };
+fn auto_is_the_cpu_first_and_the_selection_records_why() {
+    let Some(dir) = cache() else { return };
+    let tts = LocalTts::open(dir, &Language::ALL, &Options::default().threads(4)).unwrap();
     let s = tts.selection(Language::En).unwrap();
     assert_eq!(s.chosen, Some(ctts_local::Accelerator::Cpu));
-    assert!(s.why().contains("canary"));
+    assert_eq!(s.request, DeviceRequest::Auto);
+    assert!(
+        s.why().contains("cpu: chosen") && s.why().contains("policy: cpu first"),
+        "{}",
+        s.why()
+    );
 }
 
 #[test]

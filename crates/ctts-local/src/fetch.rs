@@ -7,7 +7,7 @@
 //! verifies size and SHA-256 while writing and renames atomically; everything
 //! afterwards works offline.
 
-use chws::{FileSpec, Pack, Store};
+use chws::{FileSpec, Pack};
 use ctts::{Error, Language, Result};
 use std::path::{Path, PathBuf};
 
@@ -110,24 +110,23 @@ pub fn pack_bytes(lang: Language) -> u64 {
 
 /// Whether every file of the pack is in `dir` with the right size.
 pub fn present(dir: &Path, lang: Language) -> bool {
-    Store::at(dir).is_cached(pack(lang))
+    pack(lang).is_cached_in(dir)
 }
 
 /// The directory of a language pack inside `dir`, or an error saying that it
 /// is incomplete. Never touches the network.
 pub fn locate(dir: &Path, lang: Language) -> Result<PathBuf> {
-    Store::at(dir)
-        .locate(pack(lang))
+    pack(lang)
+        .locate_in(dir)
         .map_err(|e| Error::Model(e.to_string()))
 }
 
 /// Download what is missing of the packs for `langs` into `dir`.
 #[cfg(feature = "download")]
 pub fn fetch(dir: &Path, langs: &[Language]) -> Result<()> {
-    let store = Store::at(dir);
     for &l in langs {
-        store
-            .fetch(pack(l))
+        pack(l)
+            .fetch_in(dir)
             .map_err(|e| Error::Model(e.to_string()))?;
     }
     Ok(())

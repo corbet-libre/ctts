@@ -26,6 +26,6 @@ static-runtime = ["cnnx/static-runtime"]
 
 [dependencies]
 ctts.workspace = true
-chws = { git = "https://git.corbet.ch/corbet-ai/chws.git", rev = "8a4a2a0" }
-cnnx = { git = "https://git.corbet.ch/corbet-ai/chws.git", rev = "8a4a2a0", default-features = false }
+chws = { git = "https://git.corbet.ch/corbet-ai/chws.git", rev = "f0cfdbd" }
+cnnx = { git = "https://git.corbet.ch/corbet-ai/chws.git", rev = "f0cfdbd", default-features = false }
 serde_json = "1.0.154"

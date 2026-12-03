@@ -2,13 +2,13 @@
 
 `ctts-local` runs on the common libraries `chws` (device vocabulary, probing,
 selection with fallback, model store) and `cnnx` (ONNX Runtime with the
-execution providers), pinned at `8a4a2a0`: ONNX Runtime on every device, an
+execution providers), pinned at `f0cfdbd`: ONNX Runtime on every device, an
 execution provider per accelerator behind a Cargo feature forwarded to cnnx,
 one setting `auto | gpu | npu | cpu | <name>`, a canary check on every
 accelerator that opens, a step by step fallback to the CPU and a recorded
 `Selection` that says what was chosen and why. What stays in ctts-local is the
 mapping of an utterance to tensors, the canary text and bounds, and the choice
-that `auto` is the CPU (see `CHWS-GAPS.md`, item 1).
+that `auto` is `AutoPolicy::CpuFirst` for these models.
 
 ## Decision: `auto` is the CPU
 
