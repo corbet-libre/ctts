@@ -4,6 +4,9 @@
 //! ctts-lab: fetch the models, speak a text into a WAV file, render a list
 //! of phrases, run the canary, print phonemes.
 
+mod bench;
+mod cands;
+
 use ctts::{Language, SpeakOptions, Speaker};
 use ctts_local::{DeviceRequest, LocalTts, Options, fetch};
 use std::path::PathBuf;
@@ -133,6 +136,29 @@ fn run() -> Result<(), ctts::Error> {
                 p.unknown
             );
         }
+        "bench" => {
+            let id = arg(&args, "--cand").unwrap_or_default();
+            let models = PathBuf::from(arg(&args, "--models").unwrap_or("models".into()));
+            let out = bench::out_dir(arg(&args, "--out"));
+            let threads = arg(&args, "--threads")
+                .and_then(|t| t.parse().ok())
+                .unwrap_or(4);
+            let device: DeviceRequest = arg(&args, "--device")
+                .unwrap_or_default()
+                .parse()
+                .map_err(|e| ctts::Error::Unsupported(format!("{e}")))?;
+            println!("{}", bench::child(&id, &models, &out, threads, device)?);
+        }
+        "compare" => {
+            let models = PathBuf::from(arg(&args, "--models").unwrap_or("models".into()));
+            let out = bench::out_dir(arg(&args, "--out"));
+            let threads = arg(&args, "--threads")
+                .and_then(|t| t.parse().ok())
+                .unwrap_or(4);
+            let only = arg(&args, "--only").map(|o| o.split(',').map(String::from).collect());
+            bench::compare(&models, &out, threads, only)?;
+        }
+        "page" => bench::page_only(&bench::out_dir(arg(&args, "--out")))?,
         "selection" => {
             let tts = open(&args)?;
             for l in langs(&args) {

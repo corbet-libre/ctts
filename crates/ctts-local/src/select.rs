@@ -332,7 +332,7 @@ mod tests {
             (WebGpu, Present, Fake::Works(1.0)),
             (Cpu, Present, Fake::Works(1.0)),
         ]);
-        let (_, s) = select(DeviceRequest::Auto, LINUX, &b, &verify).unwrap();
+        let (_, s) = select(DeviceRequest::Gpu, LINUX, &b, &verify).unwrap();
         assert_eq!(s.chosen, Some(Cuda));
         assert!(!s.fell_back());
         assert_eq!(
@@ -343,27 +343,37 @@ mod tests {
     }
 
     #[test]
+    fn auto_is_the_cpu_and_opens_nothing_else() {
+        let b = FakeBackend::new(&[
+            (Cuda, Present, Fake::Works(1.0)),
+            (WebGpu, Present, Fake::Works(1.0)),
+            (Cpu, Present, Fake::Works(1.0)),
+        ]);
+        let (_, s) = select(DeviceRequest::Auto, LINUX, &b, &verify).unwrap();
+        assert_eq!(s.chosen, Some(Cpu));
+        assert_eq!(*b.opened.borrow(), vec![Cpu]);
+    }
+
+    #[test]
     fn falls_back_step_by_step_to_the_cpu() {
         let b = FakeBackend::new(&[
             (Cuda, Present, Fake::Fails("libcudart.so.13 not found")),
             (WebGpu, Present, Fake::Panics),
-            (OpenVinoNpu, Unknown, Fake::Works(0.5)), // wrong audio
+            (OpenVinoGpu, Unknown, Fake::Works(0.5)), // wrong audio
             (Cpu, Present, Fake::Works(1.0)),
         ]);
-        let (_, s) = select(DeviceRequest::Auto, LINUX, &b, &verify).unwrap();
+        let (_, s) = select(DeviceRequest::Gpu, LINUX, &b, &verify).unwrap();
         assert_eq!(s.chosen, Some(Cpu));
         assert!(s.fell_back());
         let outcomes: Vec<_> = s.attempts.iter().map(|a| a.outcome.clone()).collect();
         assert!(matches!(&outcomes[0], Outcome::OpenFailed(e) if e.contains("libcudart")));
         assert!(matches!(&outcomes[1], Outcome::OpenFailed(e) if e.contains("driver exploded")));
         assert!(matches!(&outcomes[2], Outcome::Refused(e) if e.contains("0.5")));
-        // OpenVinoGpu is not compiled in this fake.
-        assert_eq!(outcomes[3], Outcome::NotCompiled);
-        assert!(matches!(&outcomes[4], Outcome::Chosen(_)));
+        assert!(matches!(&outcomes[3], Outcome::Chosen(_)));
         let why = s.why();
         assert!(why.contains("cuda: failed to open"));
-        assert!(why.contains("openvino-npu: refused"));
-        assert!(why.ends_with("request auto: running on cpu"));
+        assert!(why.contains("openvino-gpu: refused"));
+        assert!(why.ends_with("request gpu: running on cpu"));
     }
 
     #[test]
@@ -373,7 +383,7 @@ mod tests {
             (WebGpu, Absent, Fake::Works(1.0)),
             (Cpu, Present, Fake::Works(1.0)),
         ]);
-        let (_, s) = select(DeviceRequest::Auto, LINUX, &b, &verify).unwrap();
+        let (_, s) = select(DeviceRequest::Gpu, LINUX, &b, &verify).unwrap();
         assert_eq!(s.chosen, Some(Cpu));
         assert_eq!(*b.opened.borrow(), vec![Cpu]);
         assert_eq!(s.attempts[0].outcome, Outcome::NoHardware);
@@ -473,7 +483,7 @@ mod tests {
             (WebGpu, Present, Fake::Works(0.0)),
             (Cpu, Present, Fake::Works(1.0)),
         ]);
-        let (r, s) = select(DeviceRequest::Auto, LINUX, &b, &verify).unwrap();
+        let (r, s) = select(DeviceRequest::Gpu, LINUX, &b, &verify).unwrap();
         assert_eq!(s.chosen, Some(Cpu));
         assert_eq!(r.run(&utt()).unwrap().samples[0], 1.0);
     }

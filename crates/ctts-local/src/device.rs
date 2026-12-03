@@ -222,22 +222,31 @@ impl Platform {
     }
 }
 
-/// The accelerators `auto` considers, best first (the CPU last).
+/// The accelerators a GPU request considers, best first (the CPU last).
 ///
-/// The order is by what the hardware class is known to do well with this
-/// model: a discrete NVIDIA GPU through CUDA, then any other GPU, then the
-/// NPU, then the CPU. Methods that compile a graph per input shape (TensorRT,
-/// MIGraphX, QNN) or run most of this graph's operators on the CPU anyway
-/// (Core ML) are only used when named, see docs/accelerators.md.
-fn auto_order(p: Platform) -> Vec<Accelerator> {
+/// A discrete NVIDIA GPU through CUDA, then any other GPU, then the NPU.
+/// Methods that compile a graph per input shape (TensorRT, MIGraphX, QNN) or
+/// run most of this graph's operators on the CPU anyway (Core ML) are only
+/// used when named, see docs/accelerators.md.
+fn accelerator_order(p: Platform) -> Vec<Accelerator> {
     use Accelerator::*;
-    let mut v = match p.os {
+    match p.os {
         Os::Linux => vec![Cuda, WebGpu, OpenVinoNpu, OpenVinoGpu],
         Os::Windows => vec![Cuda, DirectMl, WebGpu, OpenVinoNpu, OpenVinoGpu],
         Os::MacOs => vec![WebGpu],
         Os::Other => vec![],
-    };
-    v.push(Cpu);
+    }
+}
+
+/// What `auto` tries. For the 4.5 M parameter voices of this library the CPU
+/// is the best choice, measured: at batch size 1 the model runs 50 to 100
+/// times faster than real time on 4 CPU threads and the WebGPU path on an
+/// RX 6800 is 2 to 4 times slower than that (docs/accelerators.md). So `auto`
+/// is the CPU, and the accelerators follow only as a fallback should the CPU
+/// provider fail. `gpu` and `npu` ask for the hardware explicitly.
+fn auto_order(p: Platform) -> Vec<Accelerator> {
+    let mut v = vec![Accelerator::Cpu];
+    v.extend(accelerator_order(p));
     v
 }
 
@@ -248,7 +257,7 @@ pub fn plan(request: DeviceRequest, p: Platform) -> Vec<Accelerator> {
     match request {
         DeviceRequest::Auto => auto_order(p),
         DeviceRequest::Gpu => {
-            let mut v: Vec<_> = auto_order(p)
+            let mut v: Vec<_> = accelerator_order(p)
                 .into_iter()
                 .filter(|a| a.kind() == Kind::Gpu)
                 .collect();
@@ -318,11 +327,12 @@ mod tests {
     }
 
     #[test]
-    fn every_non_strict_plan_ends_in_the_cpu() {
+    fn every_class_plan_ends_in_the_cpu_and_auto_starts_there() {
         for p in [LINUX, WINDOWS, MAC] {
-            for r in [DeviceRequest::Auto, DeviceRequest::Gpu, DeviceRequest::Npu] {
+            for r in [DeviceRequest::Gpu, DeviceRequest::Npu] {
                 assert_eq!(plan(r, p).last(), Some(&Accelerator::Cpu), "{r} {p:?}");
             }
+            assert_eq!(plan(DeviceRequest::Auto, p)[0], Accelerator::Cpu, "{p:?}");
         }
     }
 
@@ -339,17 +349,21 @@ mod tests {
     }
 
     #[test]
-    fn auto_prefers_cuda_then_other_gpus_then_the_npu() {
+    fn auto_is_the_cpu_and_gpu_requests_prefer_cuda_then_other_gpus() {
         use Accelerator::*;
         assert_eq!(
             plan(DeviceRequest::Auto, LINUX),
-            [Cuda, WebGpu, OpenVinoNpu, OpenVinoGpu, Cpu]
+            [Cpu, Cuda, WebGpu, OpenVinoNpu, OpenVinoGpu]
         );
         assert_eq!(
-            plan(DeviceRequest::Auto, WINDOWS),
-            [Cuda, DirectMl, WebGpu, OpenVinoNpu, OpenVinoGpu, Cpu]
+            plan(DeviceRequest::Gpu, LINUX),
+            [Cuda, WebGpu, OpenVinoGpu, Cpu]
         );
-        assert_eq!(plan(DeviceRequest::Auto, MAC), [WebGpu, Cpu]);
+        assert_eq!(
+            plan(DeviceRequest::Gpu, WINDOWS),
+            [Cuda, DirectMl, WebGpu, OpenVinoGpu, Cpu]
+        );
+        assert_eq!(plan(DeviceRequest::Gpu, MAC), [WebGpu, Cpu]);
     }
 
     #[test]
