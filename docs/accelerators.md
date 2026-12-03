@@ -1,16 +1,14 @@
 # Accelerators: tiny-voca voices on the hardware the device has
 
-`ctts-local` reuses the design of `cmbd-local` (docs/accelerators.md there):
-ONNX Runtime on every device, an execution provider per accelerator behind a
-Cargo feature, one setting `auto | gpu | npu | cpu | <name>`, a canary check
-on every accelerator that opens, a step by step fallback to the CPU and a
-recorded `Selection` that says what was chosen and why. The files
-`device.rs` and `probe.rs` are copies of cmbd's; `select.rs` differs only in
-what a runner takes and returns (phonemes in, samples and frame durations
-out). To share the code instead, `device.rs`, `probe.rs` and the generic part
-of `select.rs` would move into a common crate (say `cdev`) that both depend
-on, with `Runner` made generic over its input and output types; cmbd was not
-changed.
+`ctts-local` runs on the common libraries `chws` (device vocabulary, probing,
+selection with fallback, model store) and `cnnx` (ONNX Runtime with the
+execution providers), pinned at `8a4a2a0`: ONNX Runtime on every device, an
+execution provider per accelerator behind a Cargo feature forwarded to cnnx,
+one setting `auto | gpu | npu | cpu | <name>`, a canary check on every
+accelerator that opens, a step by step fallback to the CPU and a recorded
+`Selection` that says what was chosen and why. What stays in ctts-local is the
+mapping of an utterance to tensors, the canary text and bounds, and the choice
+that `auto` is the CPU (see `CHWS-GAPS.md`, item 1).
 
 ## Decision: `auto` is the CPU
 
@@ -23,7 +21,9 @@ time on 4 CPU threads. At batch size 1 the GPU does not help:
 | German F2, six texts | 51 to 58 xRT | 14.5 to 19 xRT | three alternating runs |
 
 Both opened and passed the canary (the predicted frame durations equal the
-CPU's: 267 and 291 frames for the two fixed sentences). So `auto` is
+CPU's: 267 and 291 frames for the two fixed sentences; after the port onto
+chws and cnnx the WebGPU run also reproduced the per-token durations of all
+twelve baseline texts exactly). So `auto` is
 `[cpu]` followed by the accelerators as a fallback only; `gpu` asks for the
 GPU explicitly (`cuda`, `webgpu`, `openvino-gpu`, ...), `npu` for an NPU.
 Measured numbers fluctuate by about 30 % because other jobs share the
@@ -35,7 +35,7 @@ machine and the GPU.
 |---|---|
 | CPU (ONNX Runtime) | **measured**, default build |
 | WebGPU (Dawn over Vulkan) on the RX 6800 | **measured**: initialises, passes the canary, slower than the CPU |
-| CUDA, DirectML, OpenVINO NPU/GPU, Core ML, MIGraphX, QNN | compiled behind features as in cmbd (the code is cmbd's), **never ran** on real hardware here |
+| CUDA, DirectML, OpenVINO NPU/GPU, Core ML, MIGraphX, QNN | compiled behind features (the code is cnnx's, from cmbd), **never ran** on real hardware here |
 
 ## Building with the WebGPU provider
 

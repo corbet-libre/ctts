@@ -141,3 +141,32 @@ fn the_pack_sizes_fit_the_bar() {
         mib(Language::En) + mib(Language::De)
     );
 }
+
+#[test]
+fn frame_durations_equal_the_recorded_baseline() {
+    // Recorded before the port onto chws/cnnx: the per-token frame durations
+    // are deterministic, so any change in front end, tensors or runtime shows.
+    let Some(tts) = open() else { return };
+    let input = include_str!("frames-input.tsv");
+    let baseline = include_str!("frames-baseline.tsv");
+    let rows: Vec<&str> = input
+        .lines()
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .collect();
+    assert_eq!(rows.len(), baseline.lines().count());
+    for (row, want) in rows.iter().zip(baseline.lines()) {
+        let f: Vec<&str> = row.split('\t').collect();
+        let lang: Language = f[0].parse().unwrap();
+        let spoken = ctts::split::ensure_terminal(&ctts::normalize::normalize(f[2], lang));
+        let d = tts.frames(lang, f[1].parse().unwrap(), &spoken).unwrap();
+        let list: Vec<String> = d.iter().map(|x| x.to_string()).collect();
+        let got = format!(
+            "{}\t{}\t{}\t{}",
+            f[0],
+            f[1],
+            d.iter().sum::<i64>(),
+            list.join(",")
+        );
+        assert_eq!(got, want, "{}", f[2]);
+    }
+}

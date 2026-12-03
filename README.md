@@ -10,7 +10,7 @@ Third-party material and its licences: `THIRD-PARTY.md`.
 | Crate | What |
 |---|---|
 | `ctts` | The interface: `Synthesizer` trait, `Speaker` (streaming, pauses), `Audio` (PCM, WAV, resampling), text normalisation and sentence splitting for English and German. `std` only; builds for `wasm32`. |
-| `ctts-local` | The voices: the tiny-voca family (4.5 M parameters, 24 kHz) on ONNX Runtime with device selection as in `cmbd-local`, first-use download with checksums, own text front ends. |
+| `ctts-local` | The voices: the tiny-voca family (4.5 M parameters, 24 kHz) on ONNX Runtime through the common libraries `chws` and `cnnx` (device selection with fallback, model store with checksums), own text front ends. |
 | `ctts-lab` | Measurement and the listening page; not shipped. |
 
 ## Ten lines

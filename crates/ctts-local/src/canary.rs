@@ -8,7 +8,8 @@
 //! non-finite or of the wrong length, is refused and the next one is tried.
 
 use crate::frontend::{Phonemes, Vocab};
-use crate::select::{Runner, Utterance};
+use crate::runner::{self, Utterance};
+use chws::Session;
 use ctts::Language;
 
 pub fn text(language: Language) -> &'static str {
@@ -29,16 +30,19 @@ fn reference_frames(language: Language) -> i64 {
 
 pub fn check(
     language: Language,
-    r: &dyn Runner,
+    r: &dyn Session,
     ph: &Phonemes,
     _vocab: &Vocab,
 ) -> Result<String, String> {
-    let out = r.run(&Utterance {
-        tokens: ph.ids.clone(),
-        stress: ph.stress.clone(),
-        voice: 0,
-        speed: 1.0,
-    })?;
+    let out = runner::run(
+        r,
+        &Utterance {
+            tokens: ph.ids.clone(),
+            stress: ph.stress.clone(),
+            voice: 0,
+            speed: 1.0,
+        },
+    )?;
     if out.samples.iter().any(|s| !s.is_finite()) {
         return Err("non-finite samples".into());
     }

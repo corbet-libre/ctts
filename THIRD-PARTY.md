@@ -20,7 +20,7 @@ by the library, with the licence identifiers their sources state.
 | `tinyvoca-en/g2p.json`, `g2p.npz`, `config.json` | same | Apache-2.0 |
 | `tinyvoca-de/model.onnx`, `model.json`, `g2p.onnx`, `g2p.json` | `apptor/apptor-tiny-tts` | Apache-2.0 |
 
-The ONNX Runtime binaries come in through the `ort` crate (MIT or Apache-2.0)
+`chws` and `cnnx` (git dependencies on the owner's forge, `LGPL-3.0-only WITH LGPL-3.0-linking-exception`) bring the model store and the ONNX back end. The ONNX Runtime binaries come in through the `ort` crate (MIT or Apache-2.0)
 and Microsoft's ONNX Runtime (MIT); the WebGPU feature adds Dawn (BSD-3-Clause).
 
 ## Only in `ctts-lab` (not shipped), for the comparison

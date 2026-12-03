@@ -163,18 +163,31 @@ fn run() -> Result<(), ctts::Error> {
             // Frame durations of every line of --in (`lang<TAB>voice-index<TAB>text`), one
             // line of output each: `lang voice total-frames per-token-sum-hash`.
             let tts = open(&args)?;
-            let input = std::fs::read_to_string(arg(&args, "--in").ok_or_else(|| ctts::Error::Unsupported("--in".into()))?)?;
-            for line in input.lines().filter(|l| !l.is_empty() && !l.starts_with('#')) {
+            let input = std::fs::read_to_string(
+                arg(&args, "--in").ok_or_else(|| ctts::Error::Unsupported("--in".into()))?,
+            )?;
+            for line in input
+                .lines()
+                .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            {
                 let f: Vec<&str> = line.split('\t').collect();
                 if f.len() != 3 {
                     continue;
                 }
-                let lang: Language = f[0].parse().map_err(|e| ctts::Error::Unsupported(format!("{e}")))?;
+                let lang: Language = f[0]
+                    .parse()
+                    .map_err(|e| ctts::Error::Unsupported(format!("{e}")))?;
                 let spoken = ctts::normalize::normalize(f[2], lang);
                 let spoken = ctts::split::ensure_terminal(&spoken);
                 let d = tts.frames(lang, f[1].parse().unwrap_or(0), &spoken)?;
                 let list: Vec<String> = d.iter().map(|x| x.to_string()).collect();
-                println!("{}\t{}\t{}\t{}", f[0], f[1], d.iter().sum::<i64>(), list.join(","));
+                println!(
+                    "{}\t{}\t{}\t{}",
+                    f[0],
+                    f[1],
+                    d.iter().sum::<i64>(),
+                    list.join(",")
+                );
             }
         }
         "selection" => {

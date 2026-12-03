@@ -9,22 +9,23 @@ repository.workspace = true
 publish.workspace = true
 
 [features]
+# Default: the CPU, with first-use model download and the prebuilt static ONNX
+# Runtime. Accelerators are opt-in and forwarded to cnnx (see docs/accelerators.md).
 default = ["download", "static-runtime"]
-download = ["dep:ureq"]
-webgpu = ["ort/webgpu"]
-cuda = ["ort/cuda"]
-tensorrt = ["ort/tensorrt"]
-directml = ["ort/directml"]
-coreml = ["ort/coreml"]
-openvino = ["ort/openvino"]
-migraphx = ["ort/migraphx"]
-qnn = ["ort/qnn"]
-load-dynamic = ["ort/load-dynamic"]
-static-runtime = ["ort/download-binaries", "ort/tls-rustls", "ort/copy-dylibs"]
+download = ["chws/download", "cnnx/download"]
+webgpu = ["cnnx/webgpu"]
+cuda = ["cnnx/cuda"]
+tensorrt = ["cnnx/tensorrt"]
+directml = ["cnnx/directml"]
+coreml = ["cnnx/coreml"]
+openvino = ["cnnx/openvino"]
+migraphx = ["cnnx/migraphx"]
+qnn = ["cnnx/qnn"]
+load-dynamic = ["cnnx/load-dynamic"]
+static-runtime = ["cnnx/static-runtime"]
 
 [dependencies]
 ctts.workspace = true
-ort = { version = "2.0.0-rc.15", default-features = false, features = ["std"] }
+chws = { git = "https://git.corbet.ch/corbet-ai/chws.git", rev = "8a4a2a0" }
+cnnx = { git = "https://git.corbet.ch/corbet-ai/chws.git", rev = "8a4a2a0", default-features = false }
 serde_json = "1.0.154"
-sha2 = "0.11.3"
-ureq = { version = "3", default-features = false, features = ["rustls"], optional = true }

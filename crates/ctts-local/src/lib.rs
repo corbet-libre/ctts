@@ -28,21 +28,19 @@
 //! text front ends are in [`frontend`].
 
 pub mod canary;
-pub mod device;
 pub mod fetch;
 pub mod frontend;
-mod ort_backend;
-pub mod probe;
-pub mod select;
+mod runner;
 
-pub use device::{Accelerator, DeviceRequest, Kind, Platform};
-pub use select::{
-    Attempt, Backend, Outcome, Presence, Rendered, Runner, Selection, Utterance, select,
+pub use chws::{
+    Accelerator, Attempt, DeviceRequest, Kind, Outcome, Platform, Presence, Selection, Session,
 };
+pub use runner::{Rendered, Utterance};
 
+use chws::{Backend, OpenOptions, Tensor};
+use cnnx::Cnnx;
 use ctts::{Audio, Error, Language, Result, SpeakOptions, Synthesizer, VoiceInfo};
 use frontend::{Phonemes, Vocab, de::German, en::English, g2p_en::G2p};
-use ort_backend::{OrtBackend, es};
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -112,7 +110,7 @@ impl Front {
 struct Pack {
     language: Language,
     front: Front,
-    runner: Box<dyn Runner>,
+    runner: Box<dyn Session>,
     selection: Selection,
     voices: Vec<String>,
 }
@@ -123,6 +121,31 @@ pub struct LocalTts {
     packs: Vec<Pack>,
     // `Runner`s are Sync, the frontends hold a Mutex cache: nothing else to guard.
     _unused: Mutex<()>,
+}
+
+/// `auto` is the CPU for these models (measured: the GPU is 2 to 4 times
+/// slower at batch size 1, docs/accelerators.md). chws's own `auto` puts the
+/// accelerators first, so the CPU is asked for by name and, should it fail,
+/// `auto` takes over; the record keeps the request the caller made.
+fn choose_device(
+    request: DeviceRequest,
+    backend: &dyn Backend,
+    model: &Path,
+    open: &OpenOptions,
+    verify: &dyn Fn(&dyn Session) -> std::result::Result<String, String>,
+) -> std::result::Result<(Box<dyn Session>, Selection), Selection> {
+    let platform = Platform::current();
+    if request == DeviceRequest::Auto {
+        let cpu = DeviceRequest::Only(Accelerator::Cpu);
+        return match chws::select(cpu, platform, backend, model, open, verify) {
+            Ok((s, mut sel)) => {
+                sel.request = DeviceRequest::Auto;
+                Ok((s, sel))
+            }
+            Err(_) => chws::select(request, platform, backend, model, open, verify),
+        };
+    }
+    chws::select(request, platform, backend, model, open, verify)
 }
 
 fn read(dir: &Path, rel: &str) -> Result<String> {
@@ -176,21 +199,21 @@ impl LocalTts {
     /// leaves it). Fails when a file is missing.
     pub fn open(dir: impl AsRef<Path>, langs: &[Language], options: &Options) -> Result<LocalTts> {
         let dir = dir.as_ref();
+        let backend = Cnnx::new();
         let mut packs = Vec::new();
         for &language in langs {
-            if !fetch::present(dir, language) {
-                return Err(model_err(format!(
-                    "the {language} model files are not complete in {}; call fetch first",
+            let pack_dir = fetch::locate(dir, language).map_err(|e| {
+                model_err(format!(
+                    "{e}; call fetch first (directory {})",
                     dir.display()
-                )));
-            }
+                ))
+            })?;
             let (front, voices, vocab) = match language {
                 Language::En => {
-                    let (vocab, voices) = english_vocab(&read(dir, "tinyvoca-en/config.json")?)?;
-                    let npz = std::fs::read(dir.join("tinyvoca-en/g2p.npz"))?;
-                    let g2p =
-                        G2p::load(&read(dir, "tinyvoca-en/g2p.json")?, &npz).map_err(model_err)?;
-                    let lex = read(dir, "tinyvoca-en/lexicon.tsv")?;
+                    let (vocab, voices) = english_vocab(&read(&pack_dir, "config.json")?)?;
+                    let npz = std::fs::read(pack_dir.join("g2p.npz"))?;
+                    let g2p = G2p::load(&read(&pack_dir, "g2p.json")?, &npz).map_err(model_err)?;
+                    let lex = read(&pack_dir, "lexicon.tsv")?;
                     (
                         Front::En(Box::new(English::load(&lex, Some(g2p), vocab.clone()))),
                         voices,
@@ -198,32 +221,40 @@ impl LocalTts {
                     )
                 }
                 Language::De => {
-                    let (vocab, voices) = german_vocab(&read(dir, "tinyvoca-de/model.json")?)?;
-                    let session = ort_backend::cpu_session(&dir.join("tinyvoca-de/g2p.onnx"), 1)
+                    let (vocab, voices) = german_vocab(&read(&pack_dir, "model.json")?)?;
+                    // The letter-to-sound network is tiny: the CPU, one thread.
+                    let g2p = backend
+                        .open(
+                            &pack_dir.join("g2p.onnx"),
+                            Accelerator::Cpu,
+                            &OpenOptions {
+                                threads: 1,
+                                profile: None,
+                            },
+                        )
                         .map_err(model_err)?;
-                    let session = Mutex::new(session);
-                    let model: frontend::de::CharModel = Box::new(move |ids: &[i64]| {
-                        let mut s = session.lock().map_err(|_| "lock poisoned".to_string())?;
-                        let t = ort::value::Tensor::from_array(([1usize, ids.len()], ids.to_vec()))
-                            .map_err(es)?;
-                        let out = s.run(ort::inputs!["chars" => t]).map_err(es)?;
-                        let (shape, data) = out["logp"].try_extract_tensor::<f32>().map_err(es)?;
-                        let classes = *shape.last().ok_or("scalar output")? as usize;
-                        Ok(data
-                            .chunks_exact(classes)
-                            .map(|row| {
-                                row.iter()
-                                    .enumerate()
-                                    .fold(
-                                        (0, f32::NEG_INFINITY),
-                                        |b, (i, &v)| if v > b.1 { (i, v) } else { b },
-                                    )
-                                    .0
-                            })
-                            .collect())
-                    });
+                    let model: frontend::de::CharModel =
+                        Box::new(move |ids: &[i64]| {
+                            let t = Tensor::i64(vec![1, ids.len()], ids.to_vec())
+                                .map_err(|e| e.to_string())?;
+                            let out = g2p.run(&[("chars", &t)], &["logp"])?;
+                            let logp = &out.first().ok_or("no output")?.1;
+                            let classes = *logp.shape.last().ok_or("scalar output")?;
+                            let data = logp.as_f32().ok_or("`logp` is not f32")?;
+                            Ok(data
+                                .chunks_exact(classes)
+                                .map(|row| {
+                                    row.iter()
+                                        .enumerate()
+                                        .fold((0, f32::NEG_INFINITY), |b, (i, &v)| {
+                                            if v > b.1 { (i, v) } else { b }
+                                        })
+                                        .0
+                                })
+                                .collect())
+                        });
                     let g = German::load(
-                        &read(dir, "tinyvoca-de/g2p.json")?,
+                        &read(&pack_dir, "g2p.json")?,
                         include_str!("../data/de_words.tsv"),
                         model,
                         vocab.clone(),
@@ -232,15 +263,12 @@ impl LocalTts {
                     (Front::De(Box::new(g)), voices, vocab)
                 }
             };
-            let backend = OrtBackend {
-                model: dir.join(match language {
-                    Language::En => "tinyvoca-en/model.onnx",
-                    Language::De => "tinyvoca-de/model.onnx",
-                }),
+            let model = pack_dir.join("model.onnx");
+            let open_options = OpenOptions {
                 threads: options.threads,
-                platform: Platform::current(),
+                profile: None,
             };
-            let verify = |r: &dyn Runner| -> std::result::Result<String, String> {
+            let verify = |r: &dyn Session| -> std::result::Result<String, String> {
                 if !options.verify {
                     return Ok("canary skipped".into());
                 }
@@ -248,7 +276,7 @@ impl LocalTts {
                 canary::check(language, r, &ph, &vocab)
             };
             let (runner, selection) =
-                select(options.device, Platform::current(), &backend, &verify)
+                choose_device(options.device, &backend, &model, &open_options, &verify)
                     .map_err(|s| Error::Backend(s.why()))?;
             packs.push(Pack {
                 language,
@@ -297,15 +325,16 @@ impl LocalTts {
     pub fn frames(&self, language: Language, voice: i64, text: &str) -> Result<Vec<i64>> {
         let pack = self.pack(language)?;
         let ph = pack.front.phonemize(text).map_err(backend_err)?;
-        let out = pack
-            .runner
-            .run(&Utterance {
+        let out = runner::run(
+            pack.runner.as_ref(),
+            &Utterance {
                 tokens: ph.ids,
                 stress: ph.stress,
                 voice,
                 speed: 1.0,
-            })
-            .map_err(backend_err)?;
+            },
+        )
+        .map_err(backend_err)?;
         Ok(out.durations)
     }
 
@@ -340,15 +369,16 @@ impl LocalTts {
                 ph.ids.len()
             )));
         }
-        let out = pack
-            .runner
-            .run(&Utterance {
+        let out = runner::run(
+            pack.runner.as_ref(),
+            &Utterance {
                 tokens: ph.ids,
                 stress: ph.stress,
                 voice,
                 speed,
-            })
-            .map_err(backend_err)?;
+            },
+        )
+        .map_err(backend_err)?;
         let mut audio = Audio::new(out.samples, SAMPLE_RATE);
         audio.limit_peak(0.99);
         Ok(audio)
@@ -406,5 +436,85 @@ impl Synthesizer for LocalTts {
         };
         let speed = options.speed.clamp(0.5, 2.0);
         self.render(pack, index as i64, speed, sentence, 0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chws::select::fake::{Behaviour, FakeBackend};
+    use chws::{Outcome, Presence};
+
+    fn verify(s: &dyn Session) -> std::result::Result<String, String> {
+        let out = s.run(&[], &[])?;
+        match out[0].1.as_f32() {
+            Some([v]) if (*v - 1.0).abs() < 1e-6 => Ok("canary ok".into()),
+            other => Err(format!("got {other:?}")),
+        }
+    }
+
+    fn pick(
+        request: DeviceRequest,
+        b: &FakeBackend,
+    ) -> std::result::Result<(Box<dyn Session>, Selection), Selection> {
+        choose_device(
+            request,
+            b,
+            Path::new("model.onnx"),
+            &OpenOptions::default(),
+            &verify,
+        )
+    }
+
+    use Accelerator::*;
+
+    #[test]
+    fn auto_is_the_cpu_and_opens_nothing_else() {
+        let b = FakeBackend::new(&[
+            (Cuda, Presence::Present, Behaviour::Works(1.0)),
+            (WebGpu, Presence::Present, Behaviour::Works(1.0)),
+            (Cpu, Presence::Present, Behaviour::Works(1.0)),
+        ]);
+        let (_, s) = pick(DeviceRequest::Auto, &b).unwrap();
+        assert_eq!(s.chosen, Some(Cpu));
+        assert_eq!(
+            s.request,
+            DeviceRequest::Auto,
+            "the record keeps the caller's request"
+        );
+        assert_eq!(b.opened(), vec![Cpu]);
+    }
+
+    #[test]
+    fn auto_falls_back_to_the_accelerators_only_when_the_cpu_fails() {
+        let b = FakeBackend::new(&[
+            (Cuda, Presence::Present, Behaviour::Works(1.0)),
+            (Cpu, Presence::Present, Behaviour::Fails("no runtime")),
+        ]);
+        let (_, s) = pick(DeviceRequest::Auto, &b).unwrap();
+        assert_eq!(s.chosen, Some(Cuda));
+    }
+
+    #[test]
+    fn a_gpu_request_tries_the_gpu_first_and_a_wrong_one_is_refused() {
+        let b = FakeBackend::new(&[
+            (WebGpu, Presence::Present, Behaviour::Works(0.5)),
+            (Cpu, Presence::Present, Behaviour::Works(1.0)),
+        ]);
+        let (_, s) = pick(DeviceRequest::Gpu, &b).unwrap();
+        assert_eq!(s.chosen, Some(Cpu));
+        let webgpu = s.attempts.iter().find(|a| a.accelerator == WebGpu).unwrap();
+        assert!(matches!(webgpu.outcome, Outcome::Refused(_)), "{}", s.why());
+    }
+
+    #[test]
+    fn a_named_accelerator_is_never_replaced() {
+        let b = FakeBackend::new(&[
+            (WebGpu, Presence::Present, Behaviour::Fails("no adapter")),
+            (Cpu, Presence::Present, Behaviour::Works(1.0)),
+        ]);
+        let s = pick(DeviceRequest::Only(WebGpu), &b).err().unwrap();
+        assert_eq!(s.chosen, None);
+        assert!(s.why().contains("no adapter"));
     }
 }
