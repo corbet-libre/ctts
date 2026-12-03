@@ -113,7 +113,7 @@ fn en_below_100(n: u32) -> String {
         EN_ONES[n as usize].to_string()
     } else {
         let tens = EN_TENS[(n / 10) as usize];
-        if n % 10 == 0 {
+        if n.is_multiple_of(10) {
             tens.to_string()
         } else {
             format!("{tens}-{}", EN_ONES[(n % 10) as usize])

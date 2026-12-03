@@ -546,12 +546,7 @@ impl<'a> Engine<'a> {
             }
         }
         if cents > 0 {
-            if parts.is_empty() {
-                parts.push(self.cardinal(cents, One::Ein));
-                if let Some(m) = cur.minor(lang, cents == 1) {
-                    parts.push(m.to_string());
-                }
-            } else if en {
+            if parts.is_empty() || en {
                 parts.push(self.cardinal(cents, One::Ein));
                 if let Some(m) = cur.minor(lang, cents == 1) {
                     parts.push(m.to_string());
@@ -1473,7 +1468,7 @@ impl<'a> Engine<'a> {
             return None;
         }
         let v: u32 = np.parse().ok()?;
-        ((1100..=2099).contains(&v) && v % 10 == 0).then_some(v)
+        ((1100..=2099).contains(&v) && v.is_multiple_of(10)).then_some(v)
     }
 
     fn range(&self, i: usize, np1: &str, after: &str) -> Hit {
