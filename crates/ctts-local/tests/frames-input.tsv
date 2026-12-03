@@ -1,0 +1,13 @@
+# lang<TAB>voice index<TAB>text : the texts whose frame durations the port must not change
+en	0	The meeting starts in the conference room on the second floor.
+en	1	Q3 revenue grew 25% to $4.2 million
+en	0	Dr. Smith will present the results on March 14, 2026, at 3:30 p.m.
+en	1	Did you really think the new design would ship before the end of the year?
+en	0	Our team spent the last year rebuilding the product from the ground up.
+en	0	Zyxqvort flibbertigibbet.
+de	0	Die Besprechung beginnt im Konferenzraum im zweiten Stock.
+de	1	Umsatz im 3. Quartal um 25 % auf 4,2 Mio. Euro gestiegen
+de	0	Dr. Meier stellt die Ergebnisse am 14. März 2026 um 15:30 Uhr vor, z. B. im Saal 2.
+de	1	Hast du wirklich geglaubt, dass das neue Design noch vor Jahresende fertig wird?
+de	0	Wir haben die alte Datenbank ersetzt und die Suche neu geschrieben.
+de	0	Das Meeting im Office wird per Update im Browser verschoben.

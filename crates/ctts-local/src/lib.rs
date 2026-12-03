@@ -290,6 +290,25 @@ impl LocalTts {
         p.front.phonemize(text).map_err(backend_err)
     }
 
+    /// The model's predicted length of every phoneme token of `text` in
+    /// frames of 256 samples, for voice number `voice` (0 or 1). Frame
+    /// durations are deterministic (only the waveform noise is random), so
+    /// they are what a port or a new device is compared by.
+    pub fn frames(&self, language: Language, voice: i64, text: &str) -> Result<Vec<i64>> {
+        let pack = self.pack(language)?;
+        let ph = pack.front.phonemize(text).map_err(backend_err)?;
+        let out = pack
+            .runner
+            .run(&Utterance {
+                tokens: ph.ids,
+                stress: ph.stress,
+                voice,
+                speed: 1.0,
+            })
+            .map_err(backend_err)?;
+        Ok(out.durations)
+    }
+
     fn pack(&self, language: Language) -> Result<&Pack> {
         self.packs
             .iter()
