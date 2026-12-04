@@ -2,7 +2,7 @@
 
 `ctts-local` runs on the common libraries `chws` (device vocabulary, probing,
 selection with fallback, model store) and `cnnx` (ONNX Runtime with the
-execution providers), pinned at `f0cfdbd`: ONNX Runtime on every device, an
+execution providers), pinned at `3e5443b`: ONNX Runtime on every device, an
 execution provider per accelerator behind a Cargo feature forwarded to cnnx,
 one setting `auto | gpu | npu | cpu | <name>`, a canary check on every
 accelerator that opens, a step by step fallback to the CPU and a recorded
