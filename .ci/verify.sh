@@ -29,6 +29,16 @@ if [ -n "${NIX_HARDENING_ENABLE:-}" ]; then
   export NIX_HARDENING_ENABLE="${hardening# }"
 fi
 
+# A build tree of espeak-rs-sys that was configured before the hardening was
+# dropped keeps the tool compiled with it, and cmake skips the configured
+# project: clean that one package once per target directory.
+target_dir="${CARGO_TARGET_DIR:-target}"
+if [ ! -e "$target_dir/.espeak-nofortify" ]; then
+  cargo clean --locked -p espeak-rs-sys
+  mkdir -p "$target_dir"
+  : > "$target_dir/.espeak-nofortify"
+fi
+
 # Retain the exact committed graph used by all locked checks.
 cp Cargo.lock "${ARTIFACT_ROOT:?}/Cargo.lock"
 
