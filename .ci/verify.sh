@@ -18,6 +18,17 @@ if [ -z "${BINDGEN_EXTRA_CLANG_ARGS:-}" ] && [ -r "${NIX_CC:-/nonexistent}/nix-s
   export BINDGEN_EXTRA_CLANG_ARGS
 fi
 
+# espeak-ng's data build runs the tool it has just compiled, and that tool
+# aborts under the fortify hardening ("buffer overflow detected") that the gcc
+# wrapper of the check shell enables by default: drop it for this check.
+if [ -n "${NIX_HARDENING_ENABLE:-}" ]; then
+  hardening=
+  for h in $NIX_HARDENING_ENABLE; do
+    case "$h" in fortify | fortify3) ;; *) hardening="$hardening $h" ;; esac
+  done
+  export NIX_HARDENING_ENABLE="${hardening# }"
+fi
+
 # Retain the exact committed graph used by all locked checks.
 cp Cargo.lock "${ARTIFACT_ROOT:?}/Cargo.lock"
 
