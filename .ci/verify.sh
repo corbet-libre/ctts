@@ -18,26 +18,18 @@ if [ -z "${BINDGEN_EXTRA_CLANG_ARGS:-}" ] && [ -r "${NIX_CC:-/nonexistent}/nix-s
   export BINDGEN_EXTRA_CLANG_ARGS
 fi
 
-# espeak-ng's data build runs the tool it has just compiled, and that tool
-# aborts under the fortify hardening ("buffer overflow detected") that the gcc
-# wrapper of the check shell enables by default: drop it for this check.
-if [ -n "${NIX_HARDENING_ENABLE:-}" ]; then
-  hardening=
-  for h in $NIX_HARDENING_ENABLE; do
-    case "$h" in fortify | fortify3) ;; *) hardening="$hardening $h" ;; esac
-  done
-  export NIX_HARDENING_ENABLE="${hardening# }"
-fi
-
-# A build tree of espeak-rs-sys that was configured before the hardening was
-# dropped keeps the tool compiled with it, and cmake skips the configured
-# project: clean that one package once per target directory.
+# espeak-ng is built from source by espeak-rs-sys, and its data directory path
+# must fit the C library's buffer: `.cargo/config.toml` raises that size
+# (N_PATH_HOME). cmake does not configure a build tree twice, so a tree that an
+# earlier run configured without the flag keeps its old settings and the data
+# tool fails again on a long target directory path: drop such a tree once.
 target_dir="${CARGO_TARGET_DIR:-target}"
-if [ ! -e "$target_dir/.espeak-nofortify" ]; then
-  cargo clean --locked -p espeak-rs-sys
-  mkdir -p "$target_dir"
-  : > "$target_dir/.espeak-nofortify"
-fi
+for cache in "$target_dir"/*/build/espeak-rs-sys/*/out/build/CMakeCache.txt; do
+  if [ -e "$cache" ] && ! grep -q 'N_PATH_HOME' "$cache"; then
+    cargo clean --locked -p espeak-rs-sys
+    break
+  fi
+done
 
 # Retain the exact committed graph used by all locked checks.
 cp Cargo.lock "${ARTIFACT_ROOT:?}/Cargo.lock"

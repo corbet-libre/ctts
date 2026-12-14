@@ -1,0 +1,14 @@
+# espeak-ng (built from source by the espeak-rs-sys crate) keeps the path of
+# its data directory in a 160 byte buffer on POSIX systems. A build directory
+# whose path to `espeak-ng-data` is longer (a CI cache directory, a deep
+# checkout) truncates it: the data tool then looks in the install prefix, finds
+# nothing ("Error processing file ... phsource/intonation") and, under the
+# fortify hardening of a Nix shell, aborts with "buffer overflow detected".
+# `N_PATH_HOME` is the library's own override of that size. The per-target
+# `CFLAGS_<target>` variable is the one the cc and cmake crates read before the
+# generic `CFLAGS`, so a developer's own `CFLAGS` cannot drop it.
+[env]
+CFLAGS_x86_64_unknown_linux_gnu = "-DN_PATH_HOME=1024"
+CFLAGS_aarch64_unknown_linux_gnu = "-DN_PATH_HOME=1024"
+CFLAGS_x86_64_apple_darwin = "-DN_PATH_HOME=1024"
+CFLAGS_aarch64_apple_darwin = "-DN_PATH_HOME=1024"
