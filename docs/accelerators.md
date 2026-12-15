@@ -45,9 +45,9 @@ LD_LIBRARY_PATH=target-gpu/release target-gpu/release/ctts-lab selection --devic
 ```
 
 The binary needs `libwebgpu_dawn.so` (12 MB, copied beside it by the `ort`
-build) and the system Vulkan loader. Under the csandbox cargo shim the `ort`
-build downloads into `$XDG_CACHE_HOME/dfbin`; point it inside the worktree or
-the symlink beside the binary dangles when the sandbox's tmpfs home goes away.
+build) and the system Vulkan loader. The `ort` build downloads into
+`$XDG_CACHE_HOME/dfbin` and links the library beside the binary; if that cache
+is temporary (a sandbox), point it inside the checkout or the link dangles.
 
 ## Browser (WebAssembly)
 

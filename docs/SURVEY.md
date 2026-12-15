@@ -19,7 +19,7 @@ compute with the text front end included.
 | Piper medium (VITS) | about 16 M (from the 63 MB fp32 file) | 60.3 MiB per voice [m] | one language per file: en_US, de_DE, many others | MIT for the repository [s]; each voice has its own data licence: joe CC0, ljspeech public domain, thorsten CC0, ryan and hfc_* CC BY-NC-SA 4.0 [s] | **eSpeak NG phonemiser (GPL-3.0)** | `ort` + eSpeak | yes, one language at a time (two languages = 120 MiB) | 30 xRT (en joe), 28 (ljspeech), 32 (de thorsten); 275 to 312 MiB peak |
 | KittenTTS nano 0.8 int8 | 15 M [s] | model 23.2 + voices 3.1 = **26.3 MiB** [m] (micro fp32 39.5, mini 74.6) | English only; 8 voices | Apache-2.0 [s] | **eSpeak NG (GPL-3.0)** | `ort` + eSpeak | yes | 17 / 15 xRT, 194 to 210 MiB peak |
 | Paradee 8M v1.2 int8 | 7.9 M [s] | **8.1 MiB** [m] | English only; 4 voices (2 US, 2 UK) | Apache-2.0 [s] | misaki phonemiser (Apache-2.0, Python, not ported); we fed it eSpeak output (GPL-3.0) as kokoro-js does | `ort` + a phonemiser | yes | 68 / 69 xRT, 304 to 311 MiB peak |
-| Kokoro-82M ONNX | 82 M [s] | smallest useful file (q8f16) 82.0 MiB [m] + voices 0.5 MiB each | American and British English, Spanish, French, Hindi, Italian, Japanese, Portuguese, Chinese voices; **no German** voice file in the repository [m] | Apache-2.0 [s] | eSpeak NG or misaki | `ort` | **no** (82 MiB) | not measured; already hosted on the owner's GPU platform |
+| Kokoro-82M ONNX | 82 M [s] | smallest useful file (q8f16) 82.0 MiB [m] + voices 0.5 MiB each | American and British English, Spanish, French, Hindi, Italian, Japanese, Portuguese, Chinese voices; **no German** voice file in the repository [m] | Apache-2.0 [s] | eSpeak NG or misaki | `ort` | **no** (82 MiB) | not measured |
 | Kyutai Pocket TTS | 100 M [s] | English 2M variant 44.5, 7M 63.4; German 208.9; community ONNX int8 export: main model alone 72.8 MiB [m] | English, French, German, Italian, Portuguese, Spanish [s] | CC BY 4.0, access gated [s] | its own Mimi codec; no phonemiser | safetensors (candle) or community ONNX | German **no**; English 2M/7M yes | not measured: no ONNX or Rust route for the small English variants, gated download |
 | phonon-31m-en / phonon-40m-de (Gradium) | 31 M / 40 M [s] | q8 GGUF 61.5 MiB / 71.1 MiB [m] | English / German | Apache-2.0 / **CC BY-NC 4.0** [s] | GGUF runtime (`ptts`) | not ONNX | en yes, de no (size and licence) | not measured |
 | tiny-voca-de (marselnenaj) | 4.5 M [s] | 19.5 MB per voice [s] | German only | Apache-2.0 [s] | eSpeak NG (GPL-3.0) by default [s] | `ort` | yes | not measured (apptor-tiny-tts does the same without eSpeak) |
@@ -28,7 +28,7 @@ compute with the text front end included.
 | Inflect Micro v3 / Atom v3, mesm-tts, Paradee-derived | 0.2 to 12 M [s] | 0.6 to 46 MiB [m] | English only | Apache-2.0 [s] | python front ends | PyTorch or custom | size yes, German no | not measured |
 
 Not examined because they fail the bar by size or language on their model
-cards: Chatterbox (far above the bar, hosted on the owner's GPU platform),
+cards: Chatterbox (far above the bar),
 Parler-TTS multilingual, F5-TTS German ONNX, MOSS-TTS-Nano, KaniTTS, NeuTTS.
 
 ## One paragraph per candidate
